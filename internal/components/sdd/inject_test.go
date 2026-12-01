@@ -132,13 +132,14 @@ func TestInjectClaudeWritesCommandFiles(t *testing.T) {
 	}
 
 	expectedCommands := []string{
-		"sdd-apply.md", "sdd-archive.md", "sdd-continue.md", "sdd-explore.md",
-		"sdd-ff.md", "sdd-init.md", "sdd-new.md", "sdd-onboard.md", "sdd-verify.md",
+		"sdd-apply.md", "sdd-archive.md", "sdd-continue.md", "sdd-design.md",
+		"sdd-explore.md", "sdd-ff.md", "sdd-init.md", "sdd-new.md", "sdd-onboard.md",
+		"sdd-propose.md", "sdd-spec.md", "sdd-tasks.md", "sdd-verify.md",
 	}
 	for _, name := range expectedCommands {
 		path := filepath.Join(home, ".claude", "commands", name)
 		if _, err := os.Stat(path); err != nil {
-			t.Fatalf("expected command file %q not found: %v", name, err)
+			t.Errorf("expected command file %q not found: %v", name, err)
 		}
 	}
 
@@ -160,6 +161,67 @@ func TestInjectClaudeWritesCommandFiles(t *testing.T) {
 	}
 	if !strings.Contains(text, "~/.claude/skills/sdd-init/SKILL.md") {
 		t.Fatal("sdd-init.md missing Claude skill path")
+	}
+}
+
+func TestInjectClaudePlanningCommandsHaveNoSameNameSkills(t *testing.T) {
+	home := t.TempDir()
+	for _, phase := range []string{"sdd-propose", "sdd-spec", "sdd-design", "sdd-tasks"} {
+		dir := filepath.Join(home, ".claude", "skills", phase)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		content := assets.MustRead("skills/" + phase + "/SKILL.md")
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Inject(home, claudeAdapter(), model.SDDModeMulti); err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{"sdd-propose", "sdd-spec", "sdd-design", "sdd-tasks"} {
+		dir := filepath.Join(home, ".claude", "skills", phase)
+		if _, err := os.Stat(filepath.Join(dir, "SKILL.md")); !os.IsNotExist(err) {
+			t.Errorf("%s still occupies the slash command name: %v", phase, err)
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, "PHASE.md"))
+		if err != nil || string(raw) != assets.MustRead("skills/"+phase+"/SKILL.md") {
+			t.Errorf("%s executor instructions did not survive sync: %v", phase, err)
+		}
+	}
+}
+
+func TestInjectClaudePreservesCustomPlanningSkill(t *testing.T) {
+	home := t.TempDir()
+	legacy := filepath.Join(home, ".claude", "skills", "sdd-propose", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	custom := []byte("A user-owned proposal workflow.\n")
+	if err := os.WriteFile(legacy, custom, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Inject(home, claudeAdapter(), ""); err == nil || !strings.Contains(err.Error(), legacy) {
+		t.Fatalf("expected an error identifying the custom skill, got %v", err)
+	}
+	got, err := os.ReadFile(legacy)
+	if err != nil || string(got) != string(custom) {
+		t.Fatalf("custom skill was not preserved: %v", err)
+	}
+}
+
+func TestInjectOpenCodeInstallsPlanningCommands(t *testing.T) {
+	mockNoPackageManager(t)
+	home := t.TempDir()
+	adapter := opencodeAdapter()
+	if _, err := Inject(home, adapter, model.SDDModeMulti); err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{"sdd-propose", "sdd-spec", "sdd-design", "sdd-tasks"} {
+		file := filepath.Join(adapter.CommandsDir(home), phase+".md")
+		if _, err := os.Stat(file); err != nil {
+			t.Errorf("missing OpenCode command %s: %v", phase, err)
+		}
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/gentleman-programming/gentle-ai/internal/agents/kimi"
 	"github.com/gentleman-programming/gentle-ai/internal/agents/opencode"
 	"github.com/gentleman-programming/gentle-ai/internal/backup"
+	"github.com/gentleman-programming/gentle-ai/internal/components/sdd"
 	"github.com/gentleman-programming/gentle-ai/internal/installcmd"
 	"github.com/gentleman-programming/gentle-ai/internal/model"
 	"github.com/gentleman-programming/gentle-ai/internal/system"
@@ -1809,19 +1810,18 @@ func TestRunInstallCustomPresetExplicitSkillsFlagPopulatesSelection(t *testing.T
 	}
 
 	// The --skills flag controls what the skills COMPONENT adds on top of SDD skills.
-	// Total = 10 SDD skills + 2 explicit skills = 12 SKILL.md files.
 	skillsDir := filepath.Join(home, ".claude", "skills")
 	entries, err := os.ReadDir(skillsDir)
 	if err != nil {
 		t.Fatalf("ReadDir(%q) error = %v", skillsDir, err)
 	}
-	// Count SKILL.md files across all skill subdirectories.
+	// Count managed skill or phase instruction files in the installed directories.
 	var skillCount int
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
-		skillMD := filepath.Join(skillsDir, entry.Name(), "SKILL.md")
+		skillMD := filepath.Join(skillsDir, entry.Name(), sdd.PhaseInstructionFilename(model.AgentClaudeCode, entry.Name()))
 		if _, statErr := os.Stat(skillMD); statErr == nil {
 			skillCount++
 		}
@@ -1872,20 +1872,20 @@ func TestRunInstallCustomPresetSkillsNoFlagInstallsNothing(t *testing.T) {
 	// so the skills COMPONENT is a no-op — but the sdd DEPENDENCY still runs and
 	// installs its 10 skills.
 	skillsDir := filepath.Join(home, ".claude", "skills")
-	// Count SKILL.md files (one per skill, excluding _shared and other non-skill dirs).
+	// Count managed skill or phase instruction files across the installed skill directories.
 	var skillCount int
 	if entries, readErr := os.ReadDir(skillsDir); readErr == nil {
 		for _, entry := range entries {
 			if !entry.IsDir() {
 				continue
 			}
-			skillMD := filepath.Join(skillsDir, entry.Name(), "SKILL.md")
+			skillMD := filepath.Join(skillsDir, entry.Name(), sdd.PhaseInstructionFilename(model.AgentClaudeCode, entry.Name()))
 			if _, statErr := os.Stat(skillMD); statErr == nil {
 				skillCount++
 			}
 		}
 	}
-	// Expect exactly 12 SKILL.md files: 10 SDD phases + judgment-day (from SDD dependency) + 1 _shared/SKILL.md.
+	// Expect 10 SDD phases, judgment-day, and _shared from the SDD dependency.
 	// The skills component itself adds 0 (no --skills flag, SkillsForPreset(custom) = nil).
 	if skillCount != 12 {
 		t.Fatalf("expected 12 SDD skill files installed by the sdd dependency, got %d", skillCount)

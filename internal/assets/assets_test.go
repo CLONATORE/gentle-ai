@@ -18,11 +18,15 @@ func TestAllEmbeddedAssetsAreReadable(t *testing.T) {
 		"claude/commands/sdd-apply.md",
 		"claude/commands/sdd-archive.md",
 		"claude/commands/sdd-continue.md",
+		"claude/commands/sdd-design.md",
 		"claude/commands/sdd-explore.md",
 		"claude/commands/sdd-ff.md",
 		"claude/commands/sdd-init.md",
 		"claude/commands/sdd-new.md",
 		"claude/commands/sdd-onboard.md",
+		"claude/commands/sdd-propose.md",
+		"claude/commands/sdd-spec.md",
+		"claude/commands/sdd-tasks.md",
 		"claude/commands/sdd-verify.md",
 
 		// OpenCode agent files
@@ -33,11 +37,15 @@ func TestAllEmbeddedAssetsAreReadable(t *testing.T) {
 		"opencode/commands/sdd-apply.md",
 		"opencode/commands/sdd-archive.md",
 		"opencode/commands/sdd-continue.md",
+		"opencode/commands/sdd-design.md",
 		"opencode/commands/sdd-explore.md",
 		"opencode/commands/sdd-ff.md",
 		"opencode/commands/sdd-init.md",
 		"opencode/commands/sdd-new.md",
 		"opencode/commands/sdd-onboard.md",
+		"opencode/commands/sdd-propose.md",
+		"opencode/commands/sdd-spec.md",
+		"opencode/commands/sdd-tasks.md",
 		"opencode/commands/sdd-verify.md",
 		"opencode/plugins/background-agents.ts",
 
@@ -153,8 +161,8 @@ func TestOpenCodeEmbeddedAssetLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDir(opencode/commands) error = %v", err)
 	}
-	if len(commandEntries) != 9 {
-		t.Fatalf("opencode commands count = %d, want 9", len(commandEntries))
+	if len(commandEntries) != 13 {
+		t.Fatalf("opencode commands count = %d, want 13", len(commandEntries))
 	}
 
 	pluginEntries, err := FS.ReadDir("opencode/plugins")
@@ -232,8 +240,8 @@ func TestClaudeEmbeddedAssetLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDir(claude/commands) error = %v", err)
 	}
-	if len(commandEntries) != 9 {
-		t.Fatalf("claude commands count = %d, want 9", len(commandEntries))
+	if len(commandEntries) != 13 {
+		t.Fatalf("claude commands count = %d, want 13", len(commandEntries))
 	}
 }
 

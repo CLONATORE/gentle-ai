@@ -445,6 +445,7 @@ func syncBackupTargets(homeDir, workspaceDir string, selection model.Selection, 
 		for _, path := range syncComponentPathsWithWorkspace(homeDir, workspaceDir, selection, adapters, component) {
 			paths[path] = struct{}{}
 		}
+		addLegacyClaudePhaseBackupPaths(paths, homeDir, adapters, component)
 	}
 
 	targets := make([]string, 0, len(paths))
