@@ -12,7 +12,7 @@ You are not the orchestrator. Do NOT call the Task tool. Do NOT launch sub-agent
 
 ## Instructions
 
-Read the skill file at `~/.claude/skills/sdd-spec/SKILL.md` and follow it exactly.
+Read the phase instructions at `~/.claude/skills/sdd-spec/PHASE.md` and follow them exactly. Use the exact installed path if the orchestrator supplies one for a separate Claude profile.
 Also read shared conventions at `~/.claude/skills/_shared/sdd-phase-common.md`.
 
 Execute all steps from the skill directly in this context window:
@@ -24,9 +24,9 @@ Execute all steps from the skill directly in this context window:
 
 Do NOT design implementation — specs describe WHAT, not HOW.
 
-## Engram Save (mandatory)
+## Engram Save (engram or hybrid only)
 
-After completing work, call `mem_save` with:
+When the selected artifact store includes Engram, call `mem_save` with:
 - title: `"sdd/{change-name}/spec"`
 - topic_key: `"sdd/{change-name}/spec"`
 - type: `"architecture"`

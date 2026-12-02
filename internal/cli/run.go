@@ -859,6 +859,7 @@ func backupTargets(homeDir, workspaceDir string, selection model.Selection, reso
 		for _, path := range componentPathsWithWorkspace(homeDir, workspaceDir, selection, adapters, component) {
 			paths[path] = struct{}{}
 		}
+		addLegacyClaudePhaseBackupPaths(paths, homeDir, adapters, component)
 	}
 
 	targets := make([]string, 0, len(paths))
@@ -867,6 +868,19 @@ func backupTargets(homeDir, workspaceDir string, selection model.Selection, reso
 	}
 
 	return targets
+}
+
+func addLegacyClaudePhaseBackupPaths(paths map[string]struct{}, homeDir string, adapters []agents.Adapter, component model.ComponentID) {
+	if component != model.ComponentSDD {
+		return
+	}
+	for _, adapter := range adapters {
+		for _, command := range sdd.OpenCodeCommands() {
+			if sdd.PhaseInstructionFilename(adapter.Agent(), command.Name) == "PHASE.md" {
+				paths[filepath.Join(adapter.SkillsDir(homeDir), command.Name, "SKILL.md")] = struct{}{}
+			}
+		}
+	}
 }
 
 func componentPaths(homeDir string, selection model.Selection, adapters []agents.Adapter, component model.ComponentID) []string {
@@ -950,10 +964,10 @@ func componentPathsWithWorkspace(homeDir, workspaceDir string, selection model.S
 						filepath.Join(skillDir, "_shared", "skill-resolver.md"),
 						filepath.Join(skillDir, "sdd-init", "SKILL.md"),
 						filepath.Join(skillDir, "sdd-explore", "SKILL.md"),
-						filepath.Join(skillDir, "sdd-propose", "SKILL.md"),
-						filepath.Join(skillDir, "sdd-spec", "SKILL.md"),
-						filepath.Join(skillDir, "sdd-design", "SKILL.md"),
-						filepath.Join(skillDir, "sdd-tasks", "SKILL.md"),
+						filepath.Join(skillDir, "sdd-propose", sdd.PhaseInstructionFilename(adapter.Agent(), "sdd-propose")),
+						filepath.Join(skillDir, "sdd-spec", sdd.PhaseInstructionFilename(adapter.Agent(), "sdd-spec")),
+						filepath.Join(skillDir, "sdd-design", sdd.PhaseInstructionFilename(adapter.Agent(), "sdd-design")),
+						filepath.Join(skillDir, "sdd-tasks", sdd.PhaseInstructionFilename(adapter.Agent(), "sdd-tasks")),
 						filepath.Join(skillDir, "sdd-apply", "SKILL.md"),
 						filepath.Join(skillDir, "sdd-verify", "SKILL.md"),
 						filepath.Join(skillDir, "sdd-archive", "SKILL.md"),

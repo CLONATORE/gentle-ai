@@ -1,6 +1,7 @@
 package sdd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -498,6 +499,16 @@ func Inject(homeDir string, adapter agents.Adapter, sddMode model.SDDModeID, opt
 						return fmt.Errorf("resolve relative path for %q: %w", assetPath, relErr)
 					}
 					path := filepath.Join(skillDir, skill, relPath)
+					if relPath == "SKILL.md" && PhaseInstructionFilename(adapter.Agent(), skill) == "PHASE.md" {
+						phasePath := filepath.Join(filepath.Dir(path), "PHASE.md")
+						phaseChanged, err := installClaudePhaseInstructions(path, phasePath, []byte(content))
+						if err != nil {
+							return err
+						}
+						changed = changed || phaseChanged
+						files = append(files, phasePath)
+						return nil
+					}
 					writeResult, err := filemerge.WriteFileAtomic(path, []byte(content), 0o644)
 					if err != nil {
 						return fmt.Errorf("write %q: %w", path, err)
@@ -720,6 +731,36 @@ func Inject(homeDir string, adapter agents.Adapter, sddMode model.SDDModeID, opt
 	}
 
 	return InjectionResult{Changed: changed, Files: files}, nil
+}
+
+func installClaudePhaseInstructions(legacyPath, phasePath string, content []byte) (bool, error) {
+	info, err := os.Lstat(legacyPath)
+	if os.IsNotExist(err) {
+		result, err := filemerge.WriteFileAtomic(phasePath, content, 0o644)
+		return result.Changed, err
+	}
+	if err != nil {
+		return false, err
+	}
+	if !info.Mode().IsRegular() || info.Size() != int64(len(content)) {
+		return false, fmt.Errorf("Claude command is shadowed by %q; move that skill aside before retrying sync", legacyPath)
+	}
+	legacy, err := os.ReadFile(legacyPath)
+	if err != nil {
+		return false, err
+	}
+	if !bytes.Equal(legacy, content) {
+		return false, fmt.Errorf("Claude command is shadowed by %q; move that skill aside before retrying sync", legacyPath)
+	}
+	if _, err := filemerge.WriteFileAtomic(phasePath, content, 0o644); err != nil {
+		return false, err
+	}
+	// The managed contents are now available under PHASE.md. Leave a
+	// customized or unrecognized SKILL.md in place for the user to resolve.
+	if err := os.Remove(legacyPath); err != nil && !os.IsNotExist(err) {
+		return false, err
+	}
+	return true, nil
 }
 
 func validateOpenClawWorkspacePath(workspaceDir string, adapter agents.Adapter) error {
